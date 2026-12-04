@@ -3,7 +3,7 @@ class cli_pixels{
     private static $screenSize = ['x'=>60,'y'=>30];
     private static $pixels = [];
 
-    public static function command($line){
+    public static function command($line):void{
         $lines = explode(" ",$line);
         if($lines[0] === "grad"){
             self::set_screen_size();
@@ -34,7 +34,7 @@ class cli_pixels{
                             $g = 0;
                         }
 
-                        self::set_pixel(array("x"=>$xi,"y"=>$yi),array("r"=>$r,"g"=>$g,"b"=>$b));
+                        self::$pixels[$yi][$xi] = ['r'=>$r,'g'=>$g,'b'=>$b];
                     }
                 }
 
@@ -49,7 +49,7 @@ class cli_pixels{
         }
     }
 
-    public static function set_screen_size(int $x = 48, int $y = 27, bool $apply = true):bool{
+    public static function set_screen_size(int $x=48, int $y=27, bool $apply=true):bool{
         if($x < 0 | $x > 800){
             return false;
         }
@@ -61,12 +61,14 @@ class cli_pixels{
         self::$screenSize['y'] = $y;
 
         if($apply){
-            exec('mode con: cols=' . $x*2 . ' lines=' . $y+1);
+            $cols = $x * 2;
+            $lines = $y + 1;
+            echo "\033[8;{$lines};{$cols}t";
         }
 
         return true;
     }
-    public static function set_pixel(array $coordinates = ['x'=>0,'y'=>0], array $data = ['r'=>50,'g'=>50,'b'=>50]):bool{
+    public static function set_pixel(array $coordinates=['x'=>0,'y'=>0], array $data=['r'=>50,'g'=>50,'b'=>50]):bool{
         foreach(['x','y'] as $coord){
             if($coordinates[$coord] > self::$screenSize[$coord]-1){
                 return false;
@@ -84,15 +86,15 @@ class cli_pixels{
         
         return true;
     }
-    public static function push(array|bool $pixelsArray = false):bool{
-        if($pixelsArray === false){
+    public static function push(?array $pixelsArray=null):bool{
+        if(is_array($pixelsArray)){
+            $push = $pixelsArray;
+        }
+        else{
             if(!isset(self::$pixels) || !is_array(self::$pixels)){
                 return false;
             }
             $push = self::$pixels;
-        }
-        else{
-            $push = $pixelsArray;
         }
 
         //self::$pixels[39][100]['r/g/b']
@@ -115,7 +117,7 @@ class cli_pixels{
 
         return true;
     }
-    public static function fill(array $data = ['r'=>50,'g'=>50,'b'=>50]):bool{
+    public static function fill(array $data=['r'=>50,'g'=>50,'b'=>50]):bool{
         if(!self::isValidPixelData($data)){
             return false;
         }
@@ -172,20 +174,9 @@ class cli_pixels{
 
         return false;
     }
-    public static function playVideo(string $input, int $width = 69, int $height = 39):bool{
+    public static function playVideo(string $input, int $width=69, int $height=39):bool{
         if(!file_exists($input)){
             echo "Input file does not exist\n";
-            return false;
-        }
-
-        if(!class_exists('e_ffmpeg')){
-            echo "FFmpeg not installed, please run: pkgmgr install e_ffmpeg\n";
-            return false;
-        }
-
-        $ffmpeg = e_ffmpeg::path();
-        if(!is_string($ffmpeg)){
-            echo "Failed to locate ffmpeg.exe, is it installed?\n";
             return false;
         }
 
@@ -196,7 +187,7 @@ class cli_pixels{
             return false;
         }
         
-        $ffmpegCmd = $ffmpeg . ' -re -i ' .  escapeshellarg($input) . ' -filter:v "scale=' . $width . ':' . $height . '" -f rawvideo -pix_fmt rgb24 -loglevel quiet pipe:1';
+        $ffmpegCmd = 'ffmpeg -re -i ' .  escapeshellarg($input) . ' -filter:v "scale=' . $width . ':' . $height . '" -f rawvideo -pix_fmt rgb24 -loglevel quiet pipe:1';
         
         // Open FFmpeg process with pipes
         $process = proc_open($ffmpegCmd, [['pipe', 'r'],['pipe','w']], $pipes);

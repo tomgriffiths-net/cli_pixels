@@ -1,8 +1,9 @@
 {
-    "id_name": "cli_pixels",
+    "id": "cli_pixels",
     "name": "CLI Pixels (Dev)",
-    "version": 4,
+    "version": "1.5.0",
     "author": "tom",
     "description": "",
-    "dependencies": []
+    "dependencies": [],
+    "operatingSystems": []
 }
